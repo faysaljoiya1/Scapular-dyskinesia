@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>UEFI Assessment Tool</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: #fff;
+}
+
+.container {
+    max-width: 700px;
+    margin: 40px auto;
+    padding: 30px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+}
+
+h1, h2 { text-align: center; }
+
+.question-box {
+    text-align: center;
+    margin-top: 30px;
+}
+
+input {
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    width: 80%;
+}
+
+button {
+    padding: 10px 15px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    margin: 5px;
+    background: #00c6ff;
+}
+
+button:hover {
+    background: #0072ff;
+    color: #fff;
+}
+
+.options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.progress {
+    text-align: center;
+    margin-top: 15px;
+    opacity: 0.7;
+}
+
+.result {
+    display: none;
+    margin-top: 20px;
+    background: rgba(0,0,0,0.4);
+    padding: 20px;
+    border-radius: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Sargodha Medical College</h1>
+<h2>Upper Limb Functional Index Assessment</h2>
+
+<div id="form"></div>
+<div id="progress" class="progress"></div>
+<div id="result" class="result"></div>
+
+</div>
+
+<script>
+
+let step = 0;
+let answers = [];
+
+// QUESTIONS
+const questions = [
+
+{type:"text", question:"Enter Patient Name"},
+{type:"number", question:"Enter Age"},
+
+// 20 UEFI QUESTIONS
+{type:"uefi", question:"Opening a jar"},
+{type:"uefi", question:"Heavy household chores"},
+{type:"uefi", question:"Carrying shopping bag"},
+{type:"uefi", question:"Washing your back"},
+{type:"uefi", question:"Using knife to cut food"},
+{type:"uefi", question:"Recreational activities"},
+{type:"uefi", question:"Dressing"},
+{type:"uefi", question:"Buttoning shirt"},
+{type:"uefi", question:"Using tools/appliances"},
+{type:"uefi", question:"Opening doors"},
+{type:"uefi", question:"Throwing a ball"},
+{type:"uefi", question:"Sleeping comfortably"},
+{type:"uefi", question:"Reaching overhead"},
+{type:"uefi", question:"Lifting objects"},
+{type:"uefi", question:"Driving"},
+{type:"uefi", question:"Writing"},
+{type:"uefi", question:"Typing"},
+{type:"uefi", question:"Pushing with arms"},
+{type:"uefi", question:"Pulling objects"},
+{type:"uefi", question:"Daily work tasks"},
+
+// PAIN
+{type:"pain", question:"Neck Pain"},
+{type:"pain", question:"Shoulder Pain"}
+
+];
+
+// SHOW QUESTION
+function showQuestion() {
+
+let form = document.getElementById("form");
+let progress = document.getElementById("progress");
+let q = questions[step];
+
+progress.innerText = `Question ${step+1} of ${questions.length}`;
+
+if(q.type === "text" || q.type === "number") {
+
+    form.innerHTML = `
+        <div class="question-box">
+            <h2>${q.question}</h2>
+            <input type="${q.type}" id="input">
+            <br><br>
+            <button onclick="nextText()">Next</button>
+        </div>
+    `;
+}
+
+// UEFI MCQ
+else if(q.type === "uefi") {
+
+    let labels = [
+        "0 - Unable",
+        "1 - Extreme difficulty",
+        "2 - Moderate difficulty",
+        "3 - Mild difficulty",
+        "4 - No difficulty"
+    ];
+
+    let buttons = labels.map((label,i)=>
+        `<button onclick="select(${i})">${label}</button>`
+    ).join("");
+
+    form.innerHTML = `
+        <div class="question-box">
+            <h2>${q.question}</h2>
+            <div class="options">${buttons}</div>
+        </div>
+    `;
+}
+
+// PAIN MCQ
+else if(q.type === "pain") {
+
+    let buttons = "";
+
+    for(let i=0;i<=10;i++){
+        buttons += `<button onclick="select(${i})">${i}</button>`;
+    }
+
+    form.innerHTML = `
+        <div class="question-box">
+            <h2>${q.question} (0-10)</h2>
+            <div class="options">${buttons}</div>
+        </div>
+    `;
+}
+
+}
+
+// NEXT TEXT INPUT
+function nextText() {
+
+let val = document.getElementById("input").value;
+
+if(val === "") {
+    alert("Please fill this field");
+    return;
+}
+
+answers.push(val);
+step++;
+showQuestionWrapper();
+}
+
+// SELECT OPTION
+function select(val) {
+answers.push(val);
+step++;
+showQuestionWrapper();
+}
+
+// WRAPPER (IMPORTANT FIX)
+function showQuestionWrapper() {
+if(step < questions.length) showQuestion();
+else generateReport();
+}
+
+// GENERATE REPORT
+function generateReport() {
+
+let name = answers[0];
+let age = answers[1];
+
+// UEFI calculation
+let uefiAnswers = answers.slice(2, 22);
+let uefiScore = uefiAnswers.reduce((sum, val) => sum + Number(val || 0), 0);
+
+// Pain values (dynamic)
+let neckPain = Number(answers[answers.length - 2] || 0);
+let shoulderPain = Number(answers[answers.length - 1] || 0);
+
+// INTERPRETATION
+let interpretation = "";
+
+if(uefiScore < 40 && (neckPain > 5 || shoulderPain > 5)) {
+    interpretation = "🔴 High Risk of Scapular Dyskinesia";
+}
+else if(uefiScore < 60) {
+    interpretation = "🟡 Moderate Risk";
+}
+else {
+    interpretation = "🟢 Low Risk";
+}
+
+// DISPLAY RESULT
+document.getElementById("form").style.display = "none";
+document.getElementById("progress").style.display = "none";
+
+let result = document.getElementById("result");
+result.style.display = "block";
+
+result.innerHTML = `
+<h2>Assessment Report</h2>
+
+<p><strong>Name:</strong> ${name}</p>
+<p><strong>Age:</strong> ${age}</p>
+
+<hr>
+
+<p><strong>UEFI Score:</strong> ${uefiScore} / 80</p>
+<p><strong>Neck Pain:</strong> ${neckPain}</p>
+<p><strong>Shoulder Pain:</strong> ${shoulderPain}</p>
+
+<hr>
+
+<h3>${interpretation}</h3>
+
+<p><em>This is a screening tool. Clinical evaluation is recommended.</em></p>
+`;
+
+}
+
+// START
+showQuestion();
+
+</script>
+
+</body>
+</html>
